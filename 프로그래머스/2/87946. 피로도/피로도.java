@@ -1,50 +1,52 @@
-import java.util.*;
-
 class Solution {
-    int answer = -1;
-    int hp;
-    boolean[] visited;
-    int[][] dungeons;
+    static int length, answer;
+    static int[][] dungeons;
+    
     public int solution(int k, int[][] dungeons) {
+        // this.k = k;
+        this.dungeons = dungeons;
         
-        // 현재 체력
-        this.hp = k;
-        // 방문여부 체크
-        visited = new boolean[dungeons.length];
-        this.dungeons = dungeons; // 동일한 변수명이기에 this로 지정
-        // 모든 경우의 수 조회
-        dfs(hp, 0);
+        answer = -1;
+        length = dungeons.length;
+        
+        // visited 배열 (방문 처리를 위함)
+        boolean[] visited = new boolean[length];
+        
+        dfs(visited, 0, k);
         
         return answer;
     }
     
-    // 완전탐색 (DFS)
-    public void dfs(int hp, int cnt) {
-        if (answer < cnt) {
-            answer = cnt;
-        }
-        // answer = Math.max(answer, cnt); // 위의 코드와 동일하게 동작
-        
-        // 모든 던전을 다 도는 경우를 찾았다면 그 즉시 종료
-        if (dungeons.length == cnt) {
+    public void dfs(boolean[] visited, int cnt, int k) {
+        // System.out.println(visited + " | [cnt]: " + cnt);
+        if (cnt == length) {
             answer = cnt;
             return;
         }
-        
-        for (int i = 0; i < dungeons.length; i++) {
-            if (!visited[i] && dungeons[i][0] <= hp) {
-                visited[i] = true;
-                // int currentHp = hp - dungeons[i][1];
-                // int currentCnt = cnt+1;
-                // dfs(currentHp, currentCnt);
-                dfs(hp-dungeons[i][1], cnt+1);
-                
-                visited[i] = false;
+        // System.out.println("[cnt]: " + cnt + " [k]: " + k);
+        for (int i = 0; i < length; i++) {
+            if (visited[i]) continue;
+            // 던전 입장 안되면 종료
+            if (dungeons[i][0] > k) {
+                answer = answer < cnt ? cnt : answer;
+                // System.out.println(k);
+                continue;
             }
+            
+            // 방문 여부 확인
+            // if (!visited[i]) {
+                // 방문 처리
+            visited[i] = true;
+            // 재귀 (++ 연산이 아닌 +1한 값을 넘겨야 한다.)
+            dfs(visited, cnt+1, k - dungeons[i][1]);
+            // 방문 해제
+            visited[i] = false;
+            // }
         }
     }
 }
 
-// 알고리즘 : DFS
-// 자료구조 : 배열
-// 조건 : 지금의 체력이 던전 입장 가능한지
+// 입력: 1~5000, 8
+// 모든 조합 다 찾아서 최대 탐색 가능 던전 개수 출력
+
+// 순열을 돌려야 한다.

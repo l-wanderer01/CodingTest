@@ -2,89 +2,161 @@ import java.util.*;
 import java.io.*;
 
 public class Solution {
-    static int N, K, res;
-    static int[][] map; // 초기 맵
-    static int[][] start; // 시작 가능 위치 저장 (map에서 값이 가장 큰 값들의 위치)
-    static boolean[][] visited; // 방문처리
-    static int[] dr = {-1,1,0,0};
-    static int[] dc = {0,0,-1,1};
+    static int[][] map;
+    static boolean[][] visited;
+    static int N, K, answer;
+    static int[] dr = {-1, 1, 0, 0};
+    static int[] dc = {0, 0, -1, 1};
     
-	public static void main(String[] args) throws Exception{
+	public static void main(String[] args) throws Exception {
 		BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 		StringBuilder sb = new StringBuilder();
+		StringTokenizer st;
 		
 		int T = Integer.parseInt(br.readLine());
 		for (int tc = 1; tc <= T; tc++) {
-            StringTokenizer st = new StringTokenizer(br.readLine(), " ");
-    		N = Integer.parseInt(st.nextToken());
-    		K = Integer.parseInt(st.nextToken());
-    		int max = 0; // 현재 map에서 가장 큰 값
-    		map = new int[N][N];
-    		for (int r = 0; r < N; r++) {
-    		    st = new StringTokenizer(br.readLine(), " ");
-    		    for (int c = 0; c < N; c++) {
-    		        map[r][c] = Integer.parseInt(st.nextToken());
-    		        if (map[r][c] > max) max = map[r][c]; // map의 최댓값 업데이트
-    		    }
-    		}
-    		
-    		start = new int[5][2]; // map에서 가장 큰 값들의 위치 저장 (최대 5개라 했으므로 5개 저장)
-    		int cntMax = 0; // 최댓값의 총 개수 (start를 모두 다 돌지 않기 위함)
-    		// 최댓값 찾아서 저장
-    		for (int r = 0; r < N; r++) {
-    		    for (int c = 0; c < N; c++) {
-    		        if (map[r][c] == max) { // 최댓값 위치 저장
-    		            start[cntMax][0] = r;
-    		            start[cntMax][1] = c;
-    		            cntMax++;
-    		        }
-    		    }
-    		}
-    		
-    		res = 0; // 최대 경로 저장
-    		visited = new boolean[N][N]; // 방문 여부 저장
-    		for (int i = 0; i < cntMax; i++) {
-                makeLoad(start[i][0], start[i][1], 1, false); // depth가 1부터 시작하는 건, 처음 본인 위치가 경로 길이에 포함되기 때문
-            }
-            
-            sb.append("#").append(tc).append(" ").append(res).append("\n");
+		    st = new StringTokenizer(br.readLine());
+		    N = Integer.parseInt(st.nextToken());
+		    K = Integer.parseInt(st.nextToken());
+		    answer = 0;
+		    map = new int[N][N];
+		    visited = new boolean[N][N];
+		    
+		    // 꼭대기 값
+		    int top = 0;
+		    
+		    for (int i = 0; i < N; i++) {
+		        st = new StringTokenizer(br.readLine());
+		        for (int j = 0; j < N; j++) {
+		            int cur = Integer.parseInt(st.nextToken());
+		            map[i][j] = cur;
+		            if (cur > top) top = cur;
+		        }
+		    }
+		    
+		    for (int r = 0; r < N; r++) {
+		        for (int c = 0; c < N; c++) {
+		            // 꼭대기 값이 같다면 시작
+		            if (map[r][c] == top) {
+		                visited[r][c] = true;
+		                findTrail(1, visited, r, c, false);
+		                visited[r][c] = false;
+		            }
+		        }
+		    }
+		    
+		    
+		    sb.append("#").append(tc).append(" ").append(answer).append("\n");
 		}
+		
 		System.out.print(sb.toString());
 	}
 	
-	static void makeLoad(int r, int c, int depth, boolean cut) { // cut: 등산로를 깎았는지 확인
-        // 이 문제는 기저조건이 필요없다! (4방 탐색이 안되는 그때, 알아서 종료되기 때문)
-        if (res < depth) { // 최대 거리인지 확인
-            res = depth;
-        }
-        
-        visited[r][c] = true;
-        for (int i = 0; i < 4; i++) { // 4방 탐색
-            int nr = r + dr[i];
-            int nc = c + dc[i];
-            if (!isinRange(nr, nc) || visited[nr][nc]) { // 범위 체크
-                continue;
+	// depth: 등산로 길이, visited: 방문 여부, r: 현재 위치 행, c: 현재 위치 열, isCut: 지형 깎았는지 여부 
+	static void findTrail(int depth, boolean[][] visited, int r, int c, boolean isCut) {
+	    // 1. 최대거리 업데이트
+	    // 지금의 깊이랑 기존의 최대 깊이 크기 비교 (Math.max())
+	    if (answer < depth) {
+	        answer = depth;
+	       // System.out.println("[r]: " + r + " [c]: " + c + " [depth]: " + depth);
+	    }
+	   // answer = Math.max(answer, depth);
+	    // 2. 지금 위치 방문처리하고 4방 탐색
+	    // 현재 위치 값 저장
+	    int curHeight = map[r][c];
+	    // 이번 턴에 지형 깎았는지 여부
+	    boolean curCut = false;
+	    for (int i = 0; i < 4; i++) {
+	        int nr = r + dr[i];
+	        int nc = c + dc[i];
+	        // - 배열 범위를 벗어나는지 확인 (isInRange)
+	        if (!isInRange(nr, nc)) continue;
+            // - 이미 방문한 곳인지 확인
+            if (visited[nr][nc]) continue;
+            // - 지금 위치값이 다음 가려는 곳의 값보다 큰지 확인
+            int nextHeight = map[nr][nc];
+            if (curHeight <= nextHeight) {
+                // - 지금 위치값이 더 작다면, 다음 가려는 곳의 값을 줄일 수 있는지 ((지금 위치 값 - 다음 가려는 곳 값 + 1) 보다 k가 크거나 같은지 확인   )
+                if (!isCut && (nextHeight - curHeight + 1) <= K) {
+                    // - 가능하다면, k만큼 다음 위치 값을 줄이고, 값을 줄인걸 boolean true로 flag
+                    map[nr][nc] = curHeight - 1;
+                    curCut = true;
+                    isCut = true;
+                }
+                // - 다음으로 못간다면 continue;
+                else continue;
             }
-            int nextHeight = map[nr][nc]; // 이동할 위치의 높이 저장 (공사를 한다면 원래 상태로 돌리기 위해)
             
-            // 공사 필수
-            if (map[nr][nc] >= map[r][c]) {
-                if (cut) continue; // 이미 잘랐다면 더 못자르고 못움직이게 함
-                // map의 크기보다 1 작아지게 그 칸을 줄인다.
-                if (map[nr][nc] - K >= map[r][c]) continue; // K 범위 내에서 잘랐을 때, 지금 높이보다 낮아지는지 확인
-                map[nr][nc] = map[r][c] - 1; // 지금 위치의 높이보다 1칸 낮으면 됨
-                makeLoad(nr, nc, depth+1, true);
-                map[nr][nc] = nextHeight; // 변경한 높이 복구
+            // - 다음으로 갈 수 있다면, 방문 처리, 깊이 1 증가시키고, 재귀
+            visited[nr][nc] = true;
+            // System.out.println("(" + r + ", " + c + ")" + " -> " + "(" + nr + ", " + nc + ")" + " [isCut]: " + isCut + " [curCut]: " + isCut);
+            findTrail(depth + 1, visited, nr, nc, isCut);
+            
+            // - 재귀 끝나면 해당 위치 방문 처리 해제 및 값을 바꿨다면, 그 바꾼 값 원복. (+ isCut의 상태도 false로 바꿔줘야한다!)
+            visited[nr][nc] = false;
+            if (curCut) {
+                map[nr][nc] = nextHeight;
+                isCut = false;
             }
-            // 공사 필요 x
-            else {
-                makeLoad(nr, nc, depth+1, cut); // cut 여부를 매개변수에 전달
-            }
-        }
-        visited[r][c] = false;
-    }
-    
-    static boolean isinRange(int r, int c) {
-        return (r >= 0 && r < N && c >= 0 && c < N);
-    }
+	    }
+	}
+	
+	// 배열 벗어나는지 여부 계산
+	static boolean isInRange(int r, int c) {
+	    return (r >= 0 && r < N && c >= 0 && c < N);
+	}
 }
+
+/*
+[문제 읽기]
+    입력: N=맵 크기, K=한칸을 줄일 수 있는 깊이
+    출력: 가장 긴 탐색 가능 길이
+    규칙: 맵의 한 곳의 수를 줄일 수 있음 | 가장 큰 숫자부터 시작 -> 높은 곳에서 낮은 쪽으로 이동
+    동작: 순차적! (4방 이동 가능)
+    종료: 지금 맵에서 제일 높은 곳들을 4방으로 모두 탐색 다 마쳤을 때 종료
+*/
+
+/*
+[문제 재정의]
+    변경되는 시작점에서 상하좌우로 높이가 낮아질 때까지 무한 탐색 (단, 한번은 높이 조절 할 수 있다.
+*/
+
+/*
+[제약조건 분석]
+    최대 입력: N: 8, K: 5
+    자료구조: 배열 탐색
+    상태(순서로 어떤 상태를 갱신?): 그런건 없음. (하나 있다면, 땅을 깎았는지 여부에 따라 땅 파기 가능)
+    분기 조건: 다음칸 탐색이 가능한가 불가능한가
+    종료 조건: 모든 출발지 탐색을 다 마쳤을 때
+    "완탐 가능" -> 백트래킹 구현
+*/
+
+/*
+[수도 코드]
+
+- 자료구조
+map: 맵 정보 저장
+visited: 방문 여부 저장
+dr, dc: 상하좌우 저장
+
+- 백트래킹
+1. 최대거리 업데이트
+    지금의 깊이랑 기존의 최대 깊이 크기 비교 (Math.max())
+2. 지금 위치 방문처리하고 4방 탐색
+    - 배열 범위를 벗어나는지 확인 (isInRange)
+    - 이미 방문한 곳인지 확인
+    - 지금 위치값이 다음 가려는 곳의 값보다 큰지 확인
+    - 지금 위치값이 더 작다면, 다음 가려는 곳의 값을 줄일 수 있는지
+        - 줄일 수 있다면, (지금 위치 값 - 다음 가려는 곳 값 + 1) 보다 k가 크거나 같은지 확인
+            - 가능하다면, k만큼 다음 위치 값을 줄이고, 값을 줄인걸 boolean true로 flag
+    - 다음으로 못간다면 continue;
+    - 다음으로 갈 수 있다면, 방문 처리, 깊이 1 증가시키고, 재귀
+    - 재귀 끝나면 해당 위치 방문 처리 해제 및 값을 바꿨다면, 그 바꾼 값 원복.
+*/
+
+/*
+[설계 검증]
+손풀이로 해봤을 때, 가능.
+*/
+
+// 방문 처리 위치를 잘못 잡은 듯
